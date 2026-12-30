@@ -1,4 +1,8 @@
-"""Seasonal ARIMA: choose an order, fit it, forecast with an 80 % interval."""
+"""Seasonal ARIMA on the logarithm of hourly consumption.
+
+Consumption is positive and skewed: a few hours a day are several times the median. On the log
+scale the errors are closer to symmetric, and the interval cannot fall below zero by much.
+"""
 
 import warnings
 from dataclasses import dataclass
@@ -17,6 +21,7 @@ CANDIDATES = [
 ]
 SELECTION_SHARE = 0.7
 HORIZON_HOURS = 72
+LOG_OFFSET_KWH = 0.1
 
 
 @dataclass(frozen=True)
@@ -44,7 +49,7 @@ def _sarimax(series: pd.Series, order: tuple, seasonal_order: tuple) -> SARIMAX:
 
 def _fit(series: pd.Series, order: tuple, seasonal_order: tuple):
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", (ConvergenceWarning))
+        warnings.simplefilter("ignore", ConvergenceWarning)
         return _sarimax(series, order, seasonal_order).fit(disp=False)
 
 
@@ -59,6 +64,7 @@ def _aic(fit, skipped: int) -> float:
 
 def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
     """Pick the candidate with the lowest AIC on the first 70 % of the window, then refit it on all of it."""
+    window = np.log(window + LOG_OFFSET_KWH)
     head = window.iloc[: int(len(window) * SELECTION_SHARE)]
     fits = {spec: _fit(head, *spec) for spec in CANDIDATES}
     skipped = max(fit.loglikelihood_burn for fit in fits.values())
@@ -70,10 +76,15 @@ def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
 
 
 def forecast(window: pd.Series, model: FittedModel, hours: int = HORIZON_HOURS) -> pd.DataFrame:
-    """Forecast the hours that follow the window, without refitting."""
+    """Forecast the hours that follow the window, without refitting.
+
+    `predicted` is the median of the forecast distribution, `lower` and `upper` bound 80 % of it.
+    """
+    window = np.log(window + LOG_OFFSET_KWH)
     state = _sarimax(window, model.order, model.seasonal_order).filter(np.array(model.params))
     result = state.get_forecast(hours)
     interval = np.asarray(result.conf_int(alpha=0.20))
-    return pd.DataFrame(
+    log_scale = pd.DataFrame(
         {"predicted": result.predicted_mean, "lower": interval[:, 0], "upper": interval[:, 1]}
-    ).clip(lower=0)
+    )
+    return (np.exp(log_scale) - LOG_OFFSET_KWH).clip(lower=0)

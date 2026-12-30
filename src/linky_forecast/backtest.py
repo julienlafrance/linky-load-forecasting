@@ -46,6 +46,12 @@ def run(load: pd.Series, first: pd.Timestamp, last: pd.Timestamp) -> tuple[pd.Da
 
     Returns one row of errors per method, and the number of issue times.
     """
+    if first > last:
+        raise ValueError(
+            "no forecast to replay: a backtest needs 21 days of history then 72 hours to forecast, "
+            f"24 days in all; the consumption covers {load.index[0]:%Y-%m-%d %H:%M} "
+            f"to {load.index[-1]:%Y-%m-%d %H:%M} UTC"
+        )
     issue_times = pd.date_range(first, last, freq=STEP)
     forecasts = []
     model = None
@@ -66,6 +72,8 @@ def _errors(table: pd.DataFrame) -> pd.DataFrame:
     usable = table.dropna(subset=["predicted", "observed"])
     pairs = usable.groupby(["as_of", "hour"])["method"].transform("nunique")
     common = usable[pairs == table["method"].nunique()]
+    if common.empty:
+        raise ValueError("no hour was both measured and forecast by every method")
     rows = {}
     for name, group in common.groupby("method", sort=False):
         error = group["predicted"] - group["observed"]
@@ -82,6 +90,8 @@ def _errors(table: pd.DataFrame) -> pd.DataFrame:
 
 def default_range(load: pd.Series) -> tuple[pd.Timestamp, pd.Timestamp]:
     """All the issue times with 21 days behind them and 72 hours ahead."""
+    if load.empty:
+        raise ValueError("there is no consumption to replay")
     first = (load.index[0] + HISTORY).ceil("6h")
     last = (load.index[-1] + HOUR - timedelta(hours=HORIZON_HOURS)).floor("6h")
     return first, last

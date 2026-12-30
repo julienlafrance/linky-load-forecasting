@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from linky_forecast import backtest, model
+from linky_forecast import backtest, cli, model
 from linky_forecast.synthetic import hourly_consumption
 
 AS_OF = pd.Timestamp("2026-05-25", tz="UTC")
@@ -45,3 +45,24 @@ def test_a_forecast_does_not_see_the_future(monkeypatch):
         backtest.run(series, AS_OF, AS_OF)
     pd.testing.assert_series_equal(seen[0]["predicted"], seen[1]["predicted"])
     assert not seen[0]["observed"].equals(seen[1]["observed"])
+
+
+def csv_of(tmp_path, hours):
+    load = hourly_consumption(AS_OF, days=30, seed=5).iloc[:hours]
+    path = tmp_path / "hourly.csv"
+    load.rename_axis("hour").rename("consumption_kwh").to_csv(path)
+    return str(path)
+
+
+@pytest.mark.parametrize(("hours", "message"), [(24 * 24 - 1, "24 days in all"), (0, "no consumption")])
+def test_a_file_that_is_too_short_is_refused_with_the_reason(tmp_path, monkeypatch, hours, message):
+    monkeypatch.setattr("sys.argv", ["linky", "backtest", "--csv", csv_of(tmp_path, hours)])
+    with pytest.raises(SystemExit, match=message):
+        cli.main()
+
+
+def test_24_days_are_enough_for_one_forecast(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(model, "CANDIDATES", model.CANDIDATES[:1])
+    monkeypatch.setattr("sys.argv", ["linky", "backtest", "--csv", csv_of(tmp_path, 24 * 24)])
+    cli.main()
+    assert capsys.readouterr().out.startswith("1 forecasts issued")

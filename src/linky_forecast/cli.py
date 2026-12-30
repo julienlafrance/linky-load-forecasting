@@ -51,7 +51,10 @@ def _backtest(args) -> None:
 def main() -> None:
     args = _parser().parse_args()
     if args.command == "backtest":
-        return _backtest(args)
+        try:
+            return _backtest(args)
+        except ValueError as error:
+            raise SystemExit(f"linky backtest: {error}") from None
     with psycopg.connect() as conn:
         if args.command == "refresh":
             conn.execute("CALL gold.refresh_hourly_consumption(%s)", (args.as_of,))

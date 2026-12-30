@@ -22,7 +22,7 @@ def test_page_shows_peak_and_total_in_household_time(monkeypatch):
     app = page(monkeypatch, lambda: RUN)
     assert not app.exception
     assert [metric.value for metric in app.metric] == ["1.50 kWh", "2.2 kWh"]
-    assert app.metric[0].delta == "Mon 13:00"
+    assert app.metric[0].label == "Highest hour: Monday 13:00"
 
 
 def test_page_says_when_the_api_is_down_or_empty(monkeypatch):

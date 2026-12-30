@@ -75,7 +75,7 @@ def main() -> None:
     st.caption(f"Issued {issued:%A %d %B, %H:%M}. Times are Europe/Paris.")
     peak = frame["predicted"].idxmax()
     left, right = st.columns(2)
-    left.metric("Highest hour", f"{frame['predicted'].max():.2f} kWh", f"{peak:%a %H:%M}", delta_color="off")
+    left.metric(f"Highest hour: {peak:%A %H:%M}", f"{frame['predicted'].max():.2f} kWh")
     right.metric("Sum of the hourly medians", f"{frame['predicted'].sum():.1f} kWh")
     st.plotly_chart(chart(frame), width="stretch")
     with st.expander("Hourly values"):

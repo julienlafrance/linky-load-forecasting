@@ -34,7 +34,7 @@ def server():
                 time.sleep(0.5)
         yield dsn
     finally:
-        _docker("rm", "--force", container)
+        _docker("rm", "--force", "--volumes", container)
 
 
 @pytest.fixture

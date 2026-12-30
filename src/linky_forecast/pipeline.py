@@ -15,7 +15,7 @@ def run_training(conn, as_of: pd.Timestamp) -> FittedModel:
     window = model_window(load_hourly(conn, as_of - HISTORY, as_of), as_of)
     model, aic = train(window)
     registry.save(model, aic, as_of)
-    print(f"trained {model.label} on {len(window)} hours")
+    print(f"trained {model.label} on {window.count()} hours")
     return model
 
 

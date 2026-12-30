@@ -64,7 +64,7 @@ def check_drift(conn, window: pd.Series, as_of: datetime) -> bool | None:
     previous = load_hourly(conn, as_of - 2 * HISTORY, as_of - HISTORY)
     if previous.empty:
         return None
-    test = ks_2samp(window, previous)
+    test = ks_2samp(window.dropna(), previous)
     drift = bool(test.pvalue < 0.05)
     conn.execute(
         "INSERT INTO gold.drift_check VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",

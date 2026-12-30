@@ -9,25 +9,6 @@ from .model import HORIZON_HOURS
 from .series import HISTORY, load_hourly
 
 
-def create_forecast_table(conn) -> None:
-    conn.execute(
-        """CREATE TABLE IF NOT EXISTS gold.forecast (
-               issued_at TIMESTAMPTZ NOT NULL, hour TIMESTAMPTZ NOT NULL,
-               predicted_kwh DOUBLE PRECISION NOT NULL, lower_kwh DOUBLE PRECISION NOT NULL,
-               upper_kwh DOUBLE PRECISION NOT NULL, model TEXT NOT NULL,
-               PRIMARY KEY (issued_at, hour))"""
-    )
-
-
-def create_score_table(conn) -> None:
-    conn.execute(
-        """CREATE TABLE IF NOT EXISTS gold.forecast_score (
-               issued_at TIMESTAMPTZ PRIMARY KEY, scored_at TIMESTAMPTZ NOT NULL,
-               mae_kwh DOUBLE PRECISION NOT NULL, rmse_kwh DOUBLE PRECISION NOT NULL,
-               coverage_80 DOUBLE PRECISION NOT NULL, scored_hours INT NOT NULL)"""
-    )
-
-
 def save_forecast(conn, issued_at: datetime, forecast: pd.DataFrame, model: str) -> None:
     """Replace the stored forecast of every hour the new one covers."""
     conn.execute("DELETE FROM gold.forecast WHERE hour = ANY(%s)", (list(forecast.index),))

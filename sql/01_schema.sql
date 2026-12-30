@@ -37,6 +37,25 @@ CREATE TABLE gold.hourly_consumption (
     PRIMARY KEY (hour, tier)
 );
 
+CREATE TABLE gold.forecast (
+    issued_at     TIMESTAMPTZ NOT NULL,
+    hour          TIMESTAMPTZ NOT NULL,
+    predicted_kwh DOUBLE PRECISION NOT NULL,
+    lower_kwh     DOUBLE PRECISION NOT NULL,
+    upper_kwh     DOUBLE PRECISION NOT NULL,
+    model         TEXT NOT NULL,
+    PRIMARY KEY (issued_at, hour)
+);
+
+CREATE TABLE gold.forecast_score (
+    issued_at    TIMESTAMPTZ PRIMARY KEY,
+    scored_at    TIMESTAMPTZ NOT NULL,
+    mae_kwh      DOUBLE PRECISION NOT NULL,
+    rmse_kwh     DOUBLE PRECISION NOT NULL,
+    coverage_80  DOUBLE PRECISION NOT NULL,
+    scored_hours INT NOT NULL
+);
+
 CREATE TABLE gold.drift_check (
     checked_at   TIMESTAMPTZ PRIMARY KEY,
     ks_statistic DOUBLE PRECISION NOT NULL,

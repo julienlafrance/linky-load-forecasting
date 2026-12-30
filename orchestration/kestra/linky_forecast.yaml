@@ -1,0 +1,20 @@
+id: linky_forecast
+namespace: linky
+description: Score the elapsed forecasts, then forecast the next 72 hours. Runs after the hourly refresh.
+tasks:
+  - id: forecast
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: "{{ kv('PG_HOST') }}"
+      PGDATABASE: "{{ kv('PG_DATABASE') }}"
+      PGUSER: "{{ kv('PG_USER') }}"
+      PGPASSWORD: "{{ kv('PG_PASSWORD') }}"
+      MLFLOW_TRACKING_URI: "{{ kv('MLFLOW_TRACKING_URI') }}"
+    commands:
+      - linky forecast
+triggers:
+  - id: every_six_hours
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "15 */6 * * *"

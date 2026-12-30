@@ -20,7 +20,7 @@ def hourly_consumption(end: pd.Timestamp, days: int, seed: int) -> pd.Series:
     rng = np.random.default_rng(seed)
     hours = pd.date_range(end=end - timedelta(hours=1), periods=24 * days, freq="h")
     local = hours.tz_convert(TIMEZONE)
-    clock, weekend = local.hour.to_numpy(), local.dayofweek.to_numpy() >= 5
+    clock, weekend = local.hour.to_numpy(), local.day_of_week.to_numpy() >= 5
 
     morning = 0.5 * np.exp(-(((clock - np.where(weekend, 10, 7.5)) / 1.3) ** 2))
     lunch = np.where(weekend, 0.6, 0.15) * np.exp(-(((clock - 12.5) / 1.2) ** 2))

@@ -1,0 +1,14 @@
+id: linky_hourly
+namespace: linky
+description: Compute the consumption of the hour that just ended.
+tasks:
+  - id: refresh
+    type: io.kestra.plugin.jdbc.postgresql.Query
+    url: "{{ kv('PG_JDBC') }}"
+    username: "{{ kv('PG_USER') }}"
+    password: "{{ kv('PG_PASSWORD') }}"
+    sql: CALL gold.refresh_hourly_consumption()
+triggers:
+  - id: every_hour
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "5 * * * *"

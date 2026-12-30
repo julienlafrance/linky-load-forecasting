@@ -48,7 +48,7 @@ def run(load: pd.Series, first: pd.Timestamp, last: pd.Timestamp) -> tuple[pd.Da
     model = None
     for as_of in issue_times:
         window = model_window(load, as_of)
-        if model is None or (as_of.dayofweek == 6 and as_of.hour == 0):
+        if model is None or (as_of.day_of_week == 6 and as_of.hour == 0):
             model, _ = train(window)
         run_forecasts = {"SARIMA": forecast(window, model)}
         for name, values in references(load, as_of).items():

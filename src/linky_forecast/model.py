@@ -1,0 +1,70 @@
+"""Seasonal ARIMA: choose an order, fit it, forecast with an 80 % interval."""
+
+import warnings
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from statsmodels.tools.sm_exceptions import ConvergenceWarning
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+ORDER = (2, 0, 0)
+SEASONAL_ORDER = (2, 1, 0, 24)
+CANDIDATES = [
+    ((1, 0, 0), (1, 1, 0, 24)),
+    ((2, 0, 0), (1, 1, 0, 24)),
+    ((2, 0, 0), (2, 1, 0, 24)),
+    ((2, 0, 1), (2, 1, 0, 24)),
+    ((3, 0, 0), (2, 1, 0, 24)),
+]
+SELECTION_SHARE = 0.7
+HORIZON_HOURS = 72
+
+
+@dataclass(frozen=True)
+class FittedModel:
+    """What a forecast needs from training: the order and its parameters."""
+
+    order: tuple
+    seasonal_order: tuple
+    params: tuple[float, ...]
+
+    @property
+    def label(self) -> str:
+        return f"SARIMA{self.order}x{self.seasonal_order}"
+
+
+def _sarimax(series: pd.Series, order: tuple, seasonal_order: tuple) -> SARIMAX:
+    return SARIMAX(
+        series,
+        order=order,
+        seasonal_order=seasonal_order,
+        enforce_stationarity=False,
+        enforce_invertibility=False,
+    )
+
+
+def _fit(series: pd.Series, order: tuple, seasonal_order: tuple):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", (ConvergenceWarning))
+        return _sarimax(series, order, seasonal_order).fit(disp=False)
+
+
+def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
+    """Pick the candidate with the lowest AIC on the first 70 % of the window, then refit it on all of it."""
+    head = window.iloc[: int(len(window) * SELECTION_SHARE)]
+    aic = {spec: _fit(head, *spec).aic for spec in CANDIDATES}
+    order, seasonal_order = min(aic, key=aic.get)
+    params = _fit(window, order, seasonal_order).params
+    model = FittedModel(order, seasonal_order, tuple(float(p) for p in params))
+    return model, {f"SARIMA{o}x{s}": float(value) for (o, s), value in aic.items()}
+
+
+def forecast(window: pd.Series, model: FittedModel, hours: int = HORIZON_HOURS) -> pd.DataFrame:
+    """Forecast the hours that follow the window, without refitting."""
+    state = _sarimax(window, ORDER, SEASONAL_ORDER).filter(np.array(model.params))
+    result = state.get_forecast(hours)
+    interval = np.asarray(result.conf_int(alpha=0.20))
+    return pd.DataFrame(
+        {"predicted": result.predicted_mean, "lower": interval[:, 0], "upper": interval[:, 1]}
+    ).clip(lower=0)

@@ -1,7 +1,6 @@
 """Seasonal ARIMA on the logarithm of hourly consumption.
 
-Consumption is positive and skewed: a few hours a day are several times the median. On the log
-scale the errors are closer to symmetric, and the interval cannot fall below zero by much.
+Consumption is positive and skewed: a few hours a day are several times the median.
 """
 
 import warnings

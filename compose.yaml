@@ -1,0 +1,68 @@
+name: linky-forecast
+
+x-app: &app
+  build: .
+  image: linky-forecast
+  environment: &app-env
+    PGHOST: db
+    PGUSER: linky
+    PGPASSWORD: ${POSTGRES_PASSWORD:-demo}
+    PGDATABASE: linky
+    MLFLOW_TRACKING_URI: sqlite:////data/mlflow.db
+    MLFLOW_DISABLE_TELEMETRY: "true"
+    MLFLOW_LOGGING_LEVEL: WARNING
+    GIT_PYTHON_REFRESH: quiet
+    API_URL: http://api:8000
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: linky
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo}
+      POSTGRES_DB: linky
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "psql", "-h", "127.0.0.1", "-U", "linky", "-c", "SELECT 1 FROM gold.forecast LIMIT 1"]
+      interval: 2s
+      retries: 30
+
+  api:
+    <<: *app
+    command: uvicorn linky_forecast.api:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      retries: 30
+
+  webapp:
+    <<: *app
+    command: >
+      streamlit run .venv/lib/python3.11/site-packages/linky_forecast/webapp.py
+      --server.port=8501 --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false
+    ports: ["127.0.0.1:${WEBAPP_PORT:-8501}:8501"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 2s
+      retries: 30
+
+  # Batch jobs: docker compose run --rm jobs linky <command>
+  jobs:
+    <<: *app
+    profiles: [jobs]
+    working_dir: /data
+    volumes:
+      - mlflow:/data
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:
+  mlflow:

@@ -48,10 +48,21 @@ def _fit(series: pd.Series, order: tuple, seasonal_order: tuple):
         return _sarimax(series, order, seasonal_order).fit(disp=False)
 
 
+def _aic(fit, skipped: int) -> float:
+    """AIC without the first `skipped` hours.
+
+    Each order discards its own number of initial hours from the likelihood; AIC values only
+    compare when they cover the same hours.
+    """
+    return 2 * len(fit.params) - 2 * float(fit.llf_obs[skipped:].sum())
+
+
 def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
     """Pick the candidate with the lowest AIC on the first 70 % of the window, then refit it on all of it."""
     head = window.iloc[: int(len(window) * SELECTION_SHARE)]
-    aic = {spec: _fit(head, *spec).aic for spec in CANDIDATES}
+    fits = {spec: _fit(head, *spec) for spec in CANDIDATES}
+    skipped = max(fit.loglikelihood_burn for fit in fits.values())
+    aic = {spec: _aic(fit, skipped) for spec, fit in fits.items()}
     order, seasonal_order = min(aic, key=aic.get)
     params = _fit(window, order, seasonal_order).params
     model = FittedModel(order, seasonal_order, tuple(float(p) for p in params))

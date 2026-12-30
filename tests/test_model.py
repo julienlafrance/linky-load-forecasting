@@ -72,3 +72,26 @@ def test_training_keeps_the_lowest_aic_and_survives_an_outage(window):
     assert result.index[0] == END
     assert (result["lower"] >= 0).all()
     assert result["predicted"].between(result["lower"], result["upper"]).all()
+
+
+EXPLOSIVE = m.FittedModel((2, 0, 1), (2, 1, 0, 24), (3.9, -2.2, -3.2, -0.5, 0.0, 0.25))
+
+
+def test_an_explosive_fit_is_discarded_even_with_the_lowest_aic(window, monkeypatch):
+    fit, aic = m._fit, m._aic
+
+    def sometimes_explosive(series, order, seasonal_order):
+        if order == EXPLOSIVE.order:
+            return m._sarimax(series, order, seasonal_order).filter(np.array(EXPLOSIVE.params))
+        return fit(series, order, seasonal_order)
+
+    monkeypatch.setattr(m, "_fit", sometimes_explosive)
+    monkeypatch.setattr(m, "_aic", lambda f, n: -1e9 if f.model.order == EXPLOSIVE.order else aic(f, n))
+    fitted, scores = m.train(window)
+    assert fitted.order != EXPLOSIVE.order
+    assert len(scores) == 4
+
+
+def test_a_forecast_that_overflows_is_an_error(window):
+    with np.errstate(all="ignore"), pytest.raises(FloatingPointError, match="not finite"):
+        m.forecast(window, EXPLOSIVE, hours=2000)

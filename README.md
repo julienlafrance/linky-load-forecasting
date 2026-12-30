@@ -1,5 +1,7 @@
 # Linky load forecasting
 
+[![CI](https://github.com/julienlafrance/linky-load-forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/julienlafrance/linky-load-forecasting/actions/workflows/ci.yml)
+
 Forecasts a household's electricity consumption for the next 72 hours, hour by hour, from the readings of its Linky meter (the French smart meter). Built with PostgreSQL, statsmodels, MLflow, Kestra, FastAPI and Streamlit.
 
 ![One 72-hour forecast of the synthetic household, with its 80% interval and the consumption that followed](docs/forecast.png)

@@ -16,12 +16,21 @@ BEGIN
 END;
 $$;
 
+-- Consumption of an hour = its last index minus the previous index of the same tariff.
+-- An index that goes backwards (a corrected reading) counts as zero, as does the very first index.
+-- The refresh restarts three hours before the last stored hour, to pick up late readings.
 CREATE PROCEDURE gold.refresh_hourly_consumption(p_as_of TIMESTAMPTZ DEFAULT now())
 LANGUAGE sql AS $$
-    DELETE FROM gold.hourly_consumption WHERE hour >= p_as_of - INTERVAL '3 hours';
-    INSERT INTO gold.hourly_consumption (hour, tier, consumption_kwh, index_kwh)
-    SELECT hour, tier, max(index_kwh) - min(index_kwh), max(index_kwh)
-    FROM silver.meter_index
-    WHERE hour >= p_as_of - INTERVAL '3 hours'
-    GROUP BY hour, tier;
+    INSERT INTO gold.hourly_consumption AS g (hour, tier, consumption_kwh, index_kwh)
+    SELECT hour, tier, coalesce(greatest(index_kwh - previous_kwh, 0), 0), index_kwh
+    FROM (
+        SELECT hour, tier, index_kwh,
+               lag(index_kwh) OVER (PARTITION BY tier ORDER BY hour) AS previous_kwh
+        FROM silver.meter_index
+    ) AS indexes
+    WHERE hour <= p_as_of
+      AND hour >= coalesce(
+          (SELECT max(hour) - INTERVAL '3 hours' FROM gold.hourly_consumption), '-infinity')
+    ON CONFLICT (hour, tier) DO UPDATE
+        SET consumption_kwh = EXCLUDED.consumption_kwh, index_kwh = EXCLUDED.index_kwh;
 $$;

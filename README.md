@@ -40,7 +40,7 @@ stored 72 hours from 2026-12-30 12:00 UTC with SARIMA(2, 0, 0)x(2, 1, 0, 24)
 the API serves the same 72 hours, 31.5 kWh in total
 ```
 
-The forecast is then at <http://localhost:8501> and the API at <http://localhost:8000/docs>. `make clean` removes everything.
+The forecast is then at <http://localhost:8501> and the API at <http://localhost:8000/docs>. `make clean` removes the containers, their data and the image.
 
 ![Web page of the demo: highest hour, sum of the hourly medians and the 72-hour chart](docs/webapp.png)
 
@@ -63,9 +63,9 @@ Kestra schedules the jobs from the four flows in [`orchestration/kestra`](orches
 
 ## Design choices
 
-- **Consumption is a difference of indexes, computed in SQL.** The meter only sends six cumulative counters, one per tariff. After an outage, the first index of each tariff carries all the energy used meanwhile; these hours are marked unreliable instead of becoming false peaks.
+- **Consumption is a difference of indexes, computed in SQL.** The meter reports cumulative counters, one for each of the six tariffs, never the consumption of an hour. After an outage, the first index of each tariff carries all the energy used meanwhile; these hours are marked unreliable instead of becoming false peaks.
 - **Missing hours stay missing.** SARIMA runs on a Kalman filter, which skips them. Filling them with straight lines gave the model observations that never happened.
-- **Every run is kept and scored over its full 72 hours,** next to references that need no model. That comparison is what shows the model is not worth its cost here.
+- **The model is compared with references that need no training,** on the same hours. `linky backtest` replays the production schedule on past data to do so; in service, every run is kept and scored over its full 72 hours.
 - **Every job takes a reference time** (`--as-of`), so a past run can be replayed on what was known then.
 
 ## Where to start reading
@@ -78,11 +78,11 @@ Kestra schedules the jobs from the four flows in [`orchestration/kestra`](orches
 
 - One household, 47 days, end of winter. Forecasts issued every six hours overlap, so the 40 held-out runs are far from 40 independent trials.
 - No weather, no calendar: the model only sees past consumption.
-- The drift test compares the last 21 days with the previous 21. In production it raised an alert at each of its 43 recorded checks, so it told nothing apart.
+- The drift test compares the last 21 days with the previous 21. In production it raised an alert at each of its 43 recorded checks, so it did not separate one check from another.
 - The training and forecast flows were validated by a Kestra 2.1.3 server but not executed there; the two others were, with a local MQTT broker.
 
 ## Background
 
-Team project for an MLOps course, reworked for publication. The original did not start on an empty database, and replaying it against its own production tables exposed several defects: [docs/corrections.md](docs/corrections.md) lists each one with its measured effect.
+Team project for an MLOps course, reworked for publication. The original did not start on an empty database, and replaying it against its own production tables exposed several defects: [docs/corrections.md](docs/corrections.md) lists them, with the measured effect of those that change the forecast.
 
 Licence: [MIT](LICENSE).

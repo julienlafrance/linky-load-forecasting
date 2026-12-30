@@ -25,6 +25,7 @@ lint:    ## Static checks
 	uv run ruff check .
 	uv run ruff format --check .
 
-clean:   ## Stop the services, delete their data and the local environment
-	docker compose --profile jobs down --volumes --rmi local
+clean:   ## Delete the containers, their data, the image and the local environment
+	docker compose --profile jobs down --volumes
+	docker image rm --force linky-forecast
 	rm -rf .venv .pytest_cache .ruff_cache

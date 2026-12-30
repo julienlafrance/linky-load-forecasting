@@ -14,7 +14,7 @@ Created by [`sql/01_schema.sql`](../sql/01_schema.sql).
 | `gold.forecast_score` | run whose 72 hours have elapsed | `linky forecast` |
 | `gold.drift_check` | drift test | `linky forecast` |
 
-A Tempo contract has six prices, so the meter keeps six counters and only one moves at a time. The model works on their sum.
+A Tempo contract has six prices, so the meter keeps six counters, and only the one in force moves. The model works on their sum.
 
 ## Jobs
 

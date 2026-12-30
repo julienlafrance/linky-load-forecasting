@@ -28,7 +28,7 @@ def run_forecast(conn, as_of: pd.Timestamp) -> pd.DataFrame:
         )
     print(f"drift: {monitoring.check_drift(conn, as_of)}")
     window = model_window(load_hourly(conn, as_of - HISTORY, as_of), as_of)
-    model = registry.load_latest()
+    model = registry.load_latest(as_of)
     result = forecast(window, model)
     store.save_forecast(conn, as_of, result, model.label)
     print(f"stored {len(result)} hours from {result.index[0]:%Y-%m-%d %H:%M} UTC with {model.label}")

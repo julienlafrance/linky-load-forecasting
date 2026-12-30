@@ -3,6 +3,7 @@
 import json
 
 import mlflow
+import pandas as pd
 
 from .model import FittedModel
 
@@ -10,7 +11,7 @@ EXPERIMENT = "linky-sarima"
 MODEL_FILE = "model.json"
 
 
-def save(model: FittedModel, aic: dict[str, float], trained_at) -> str:
+def save(model: FittedModel, aic: dict[str, float], trained_at: pd.Timestamp) -> str:
     """Log a training run and return its id."""
     mlflow.set_experiment(EXPERIMENT)
     with mlflow.start_run(run_name=f"train-{trained_at:%Y%m%dT%H}") as run:
@@ -24,16 +25,18 @@ def save(model: FittedModel, aic: dict[str, float], trained_at) -> str:
         return run.info.run_id
 
 
-def load_latest() -> FittedModel:
-    """The model of the most recent training run."""
+def load_latest(as_of: pd.Timestamp) -> FittedModel:
+    """The model with the latest reference time that is not after `as_of`."""
     runs = mlflow.search_runs(
         experiment_names=[EXPERIMENT],
         filter_string="tags.phase = 'train' and attributes.status = 'FINISHED'",
         order_by=["attributes.start_time DESC"],
-        max_results=1,
         output_format="list",
     )
-    if not runs:
-        raise LookupError("no trained model: run `linky train` first")
-    stored = json.loads(mlflow.artifacts.load_text(f"runs:/{runs[0].info.run_id}/{MODEL_FILE}"))
+    trained_at = {run.info.run_id: pd.Timestamp(run.data.params["trained_at"]) for run in runs}
+    usable = [run_id for run_id, trained in trained_at.items() if trained <= as_of]
+    if not usable:
+        raise LookupError(f"no model trained by {as_of:%Y-%m-%d %H:%M} UTC: run `linky train` first")
+    latest = max(usable, key=trained_at.get)
+    stored = json.loads(mlflow.artifacts.load_text(f"runs:/{latest}/{MODEL_FILE}"))
     return FittedModel(tuple(stored["order"]), tuple(stored["seasonal_order"]), tuple(stored["params"]))

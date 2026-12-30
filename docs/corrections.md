@@ -1,6 +1,6 @@
 # Corrections
 
-The original project was replayed against an export of its production database: the readings, the hourly table and the forecasts it had stored. Each correction has its own commit.
+The original project was replayed against an export of its production database: the readings, the hourly table and the forecasts it had stored. Each correction in the table of effects has its own commit; the smaller ones are sometimes grouped.
 
 ## What production really forecast from
 
@@ -36,6 +36,7 @@ The first two corrections make the 72-hour error worse. They are kept because th
 | Outages filled with straight lines, and their energy counted in the hour that followed | Missing hours skipped, rows carrying outage energy marked, tariff by tariff |
 | An explosive fit could win the selection and forecast NaN without an error; seen on one real window | Unstable fits are discarded, a forecast that is not finite raises an error |
 | Each run deleted the hours it covered from earlier runs: scores rested on two to five hours | All runs are kept and scored over 72 hours |
+| The drift test compared filled and capped hours with untouched ones | Reliable hours on both sides, same test |
 | A day in the API followed the time zone of the database session | A day is a day in Europe/Paris |
 | The web page asked for three calendar days and missed the end of the horizon | It shows the 72 hours of the last run |
 

@@ -10,7 +10,7 @@ The errors below do not come from that table as it was stored. Until 17 March pr
 
 ## Protocol
 
-The protocol was written before any error was computed.
+The protocol was written before the methods were compared.
 
 - A forecast every six hours, 72 hours ahead, from the 21 days before it. Retraining on Sundays at 00:00 UTC, as in production.
 - Modelling choices were made on the first period, 34 runs. The second period, 40 runs, was kept for evaluation.

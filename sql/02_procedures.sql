@@ -18,6 +18,7 @@ $$;
 
 -- Consumption of an hour = its last index minus the previous index of the same tariff.
 -- An index that goes backwards (a corrected reading) counts as zero, as does the very first index.
+-- The current hour is left out until it is over: the model must never see a partial hour.
 -- The refresh restarts three hours before the last stored hour, to pick up late readings.
 CREATE PROCEDURE gold.refresh_hourly_consumption(p_as_of TIMESTAMPTZ DEFAULT now())
 LANGUAGE sql AS $$
@@ -28,7 +29,7 @@ LANGUAGE sql AS $$
                lag(index_kwh) OVER (PARTITION BY tier ORDER BY hour) AS previous_kwh
         FROM silver.meter_index
     ) AS indexes
-    WHERE hour <= p_as_of
+    WHERE hour < date_trunc('hour', p_as_of)
       AND hour >= coalesce(
           (SELECT max(hour) - INTERVAL '3 hours' FROM gold.hourly_consumption), '-infinity')
     ON CONFLICT (hour, tier) DO UPDATE

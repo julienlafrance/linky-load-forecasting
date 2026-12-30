@@ -8,8 +8,6 @@ import pandas as pd
 from statsmodels.tools.sm_exceptions import ConvergenceWarning
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
-ORDER = (2, 0, 0)
-SEASONAL_ORDER = (2, 1, 0, 24)
 CANDIDATES = [
     ((1, 0, 0), (1, 1, 0, 24)),
     ((2, 0, 0), (1, 1, 0, 24)),
@@ -62,7 +60,7 @@ def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
 
 def forecast(window: pd.Series, model: FittedModel, hours: int = HORIZON_HOURS) -> pd.DataFrame:
     """Forecast the hours that follow the window, without refitting."""
-    state = _sarimax(window, ORDER, SEASONAL_ORDER).filter(np.array(model.params))
+    state = _sarimax(window, model.order, model.seasonal_order).filter(np.array(model.params))
     result = state.get_forecast(hours)
     interval = np.asarray(result.conf_int(alpha=0.20))
     return pd.DataFrame(

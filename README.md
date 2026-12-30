@@ -10,12 +10,13 @@ The pipeline ran on a real meter in February and March 2026. The code in this re
 
 | Mean absolute error, kWh per hour | 23 Feb to 6 Mar (used to choose the model) | 8 to 20 Mar (held out) |
 |---|---|---|
+| *Mean consumption of the scored hours* | *0.41* | *0.58* |
 | **SARIMA, this repository** | **0.269** | **0.342** |
 | Same hour, previous day | 0.310 | 0.458 |
 | Same hour, previous week | 0.402 | 0.310 |
 | Mean of that hour over 21 days | 0.353 | **0.296** |
 
-**On the held-out period the model loses to a plain hourly average.** Its 80 % interval held 82 % of the hours. The average household hour is 0.58 kWh, so these errors are large. The readings are private and not in the repository; [docs/results.md](docs/results.md) gives the protocol and the command.
+**On the held-out period the model loses to a plain hourly average.** Its error is 59 % of the mean consumption there, and its 80 % interval held 82 % of the hours. The readings are private and not in the repository; [docs/results.md](docs/results.md) gives the protocol and the command.
 
 ## Try it
 

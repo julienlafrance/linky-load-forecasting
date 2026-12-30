@@ -21,7 +21,7 @@ Held-out runs of 8 to 17 March, 2,268 (run, hour) pairs. Each line adds one corr
 | Outages treated as missing data | 0.374 | 0.289 | 82 % |
 | Model fitted on log consumption | 0.342 | 0.241 | 80 % |
 
-The first two corrections make the 72-hour error worse. They are kept because the old behaviour was wrong. These figures come from a separate script, written before the reliability rule below was refined, hence the slightly different set of hours from [results.md](results.md).
+The first two corrections make the 72-hour error worse. They are kept because the old behaviour was wrong. These figures come from a separate script, not published, written before the reliability rule below was refined, hence the slightly different set of hours from [results.md](results.md).
 
 ## List
 
@@ -31,7 +31,7 @@ The first two corrections make the 72-hour error worse. They are kept because th
 | Hourly SQL took MAX - MIN within the hour, on a table with one row per hour: always zero | Difference with the previous index of the same tariff |
 | The refresh looked back three hours: a longer stop lost the hours in between | It restarts from the last stored hour |
 | Unfinished hours were stored and used | An hour is stored once it is over |
-| Training chose among five orders, the forecast always applied (2,0,0)(2,1,0): a crash for two of them, wrong values for two others | The stored order is applied |
+| Training chose among five orders, the forecast always applied (2,0,0)(2,1,0): a crash for two of them, wrong values for two others. With (2,0,1) a negative seasonal coefficient was read as the variance, and the interval was NaN | The stored order is applied |
 | AIC compared over 277 to 303 hours depending on the order | Same hours for all |
 | Outages filled with straight lines, and their energy counted in the hour that followed | Missing hours skipped, rows carrying outage energy marked, tariff by tariff |
 | An explosive fit could win the selection and forecast NaN without an error; seen on one real window | Unstable fits are discarded, a forecast that is not finite raises an error |
@@ -39,7 +39,7 @@ The first two corrections make the 72-hour error worse. They are kept because th
 | A day in the API followed the time zone of the database session | A day is a day in Europe/Paris |
 | The web page asked for three calendar days and missed the end of the horizon | It shows the 72 hours of the last run |
 
-The hourly table that production had stored was right for all 5,666 rows before 17 March, 08:00 UTC, when another query filled it. The query in the original repository cannot have produced it.
+The published SQL gives back all 5,666 rows that production stored before 17 March, 08:00 UTC. The query in the original repository cannot have produced them.
 
 ## Left out of this repository
 

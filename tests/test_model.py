@@ -74,7 +74,7 @@ def test_training_keeps_the_lowest_aic_and_survives_an_outage(window):
     assert result["predicted"].between(result["lower"], result["upper"]).all()
 
 
-EXPLOSIVE = m.FittedModel((2, 0, 1), (2, 1, 0, 24), (3.9, -2.2, -3.2, -0.5, 0.0, 0.25))
+EXPLOSIVE = m.FittedModel((2, 0, 1), (2, 1, 0, 24), (2.5, -1.2, -2.0, -0.4, -0.2, 0.2))
 
 
 def test_an_explosive_fit_is_discarded_even_with_the_lowest_aic(window, monkeypatch):

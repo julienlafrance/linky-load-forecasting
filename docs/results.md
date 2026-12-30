@@ -6,6 +6,8 @@ Raw outputs are not published: they come from the readings of one household.
 
 Readings from 2 February to 20 March 2026, 1,019 reliable hours. The hourly SQL was checked against the production table of the time: 5,765 of its 5,773 rows are identical. Of the eight others, seven were hours stored as zero although the index had moved, and one was the hour still open when the readings stop.
 
+The errors below do not come from that table as it was stored. Until 17 March production repeated the last index of the idle tariffs every hour, which hides when a tariff was really read. Its 5,773 rows were first reduced to the 1,451 distinct readings, the form `raw.record_reading` produces, then passed through the published SQL. The script for this step is not published.
+
 ## Protocol
 
 The protocol was written before any error was computed.
@@ -48,4 +50,4 @@ After `make demo`, the same comparison runs on the synthetic household:
 docker compose run --rm jobs linky backtest
 ```
 
-The household is generated up to the current hour, so its figures vary with the date. The hourly average also beat the model there when this page was written, 0.168 against 0.207 over 84 runs.
+The household is generated up to the current hour, so its figures vary with the date. The hourly average beats the model there too, about 0.17 against 0.21 kWh when this page was written. That confirms nothing about real homes: the generator repeats a fixed daily profile with noise, which is the case an hourly average fits best.

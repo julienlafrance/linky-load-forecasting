@@ -85,6 +85,8 @@ Kestra schedules the jobs from the four flows in [`orchestration/kestra`](orches
 
 ## Background
 
-Team project for an MLOps course, reworked for publication. The original did not start on an empty database, and replaying it against its own production tables exposed several defects: [docs/corrections.md](docs/corrections.md) lists them, with the measured effect of those that change the forecast.
+Coursework for an MLOps course at Telecom Paris in early 2026, submitted by a team of four. I designed and built the pipeline published here: ingestion, SQL, model, orchestration, API and web page. In December 2026 I reworked it for publication with AI coding agents, under my direction.
+
+The original did not start on an empty database, and replaying it against its own production tables exposed several defects: [docs/corrections.md](docs/corrections.md) lists them, with the measured effect of those that change the forecast.
 
 Licence: [MIT](LICENSE).

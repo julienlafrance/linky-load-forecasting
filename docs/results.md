@@ -16,7 +16,7 @@ The protocol was written before the methods were compared.
 - Modelling choices were made on the first period, 34 runs. The second period, 40 runs, was kept for evaluation.
 - All methods are scored on the same (run, hour) pairs: 2,428 out of 2,448 in the first period, 2,232 out of 2,880 in the second.
 
-The pairs left out of the second period are not missing measurements: all its hours were measured. An outage just before it left holes in the two references that copy a past hour: 468 pairs have no value a week earlier, 180 others none a day earlier. In the first period, 13 pairs were not measured and 7 have no value a week earlier. Over all 2,880 pairs of the second period, the model's error is 0.347 and the hourly average's 0.299: the ranking does not come from the selection.
+The pairs left out of the second period are not missing measurements: all its hours were measured. A gap in the readings just before it left holes in the two references that copy a past hour: 468 pairs have no value a week earlier, 180 others none a day earlier. In the first period, 13 pairs were not measured and 7 have no value a week earlier. Over all 2,880 pairs of the second period, the model's error is 0.347 and the hourly average's 0.299: the ranking does not come from the selection.
 
 Two rules were tightened after the evaluation had been seen, because they were wrong and not to improve a score: which hours count as reliable after an outage, and the rejection of explosive fits. On the 2,232 held-out pairs the model's error moved from 0.345 to 0.342.
 

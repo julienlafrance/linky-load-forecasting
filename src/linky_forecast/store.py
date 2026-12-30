@@ -1,17 +1,15 @@
-"""Forecast tables: write forecasts, score past ones, record drift checks."""
+"""Forecast table: write each run, read the latest one or one day."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pandas as pd
-from scipy.stats import ks_2samp
 
-from .model import HORIZON_HOURS
-from .series import HISTORY, load_hourly
+COLUMNS = ["hour", "predicted", "lower", "upper"]
 
 
 def save_forecast(conn, issued_at: datetime, forecast: pd.DataFrame, model: str) -> None:
-    """Replace the stored forecast of every hour the new one covers."""
-    conn.execute("DELETE FROM gold.forecast WHERE hour = ANY(%s)", (list(forecast.index),))
+    """Store one run. Earlier runs are kept, so that each can be scored over its whole horizon."""
+    conn.execute("DELETE FROM gold.forecast WHERE issued_at = %s", (issued_at,))
     with conn.cursor() as cursor:
         cursor.executemany(
             "INSERT INTO gold.forecast VALUES (%s, %s, %s, %s, %s, %s)",
@@ -19,55 +17,28 @@ def save_forecast(conn, issued_at: datetime, forecast: pd.DataFrame, model: str)
         )
 
 
-def score(forecast: pd.DataFrame, observed: pd.Series) -> dict[str, float] | None:
-    """Errors in kWh and share of hours inside the interval, over the observed hours."""
-    joined = forecast.join(observed.rename("observed"), how="inner").dropna()
-    if joined.empty:
-        return None
-    error = joined["predicted"] - joined["observed"]
-    inside = joined["observed"].between(joined["lower"], joined["upper"])
-    return {
-        "mae_kwh": float(error.abs().mean()),
-        "rmse_kwh": float((error**2).mean() ** 0.5),
-        "coverage_80": float(inside.mean()),
-        "scored_hours": len(joined),
-    }
-
-
-def score_past_forecast(conn, as_of: datetime) -> dict[str, float] | None:
-    """Score the latest forecast whose 72 hours have elapsed."""
-    horizon = timedelta(hours=HORIZON_HOURS)
-    row = conn.execute(
-        "SELECT max(issued_at) FROM gold.forecast WHERE issued_at <= %s", (as_of - horizon,)
-    ).fetchone()
-    if row[0] is None:
-        return None
-    issued_at = row[0]
+def read_forecast(conn, issued_at: datetime) -> pd.DataFrame:
+    """One stored run, indexed by hour."""
     rows = conn.execute(
-        "SELECT hour, predicted_kwh, lower_kwh, upper_kwh FROM gold.forecast WHERE issued_at = %s",
+        """SELECT hour, predicted_kwh, lower_kwh, upper_kwh FROM gold.forecast
+           WHERE issued_at = %s ORDER BY hour""",
         (issued_at,),
     ).fetchall()
-    stored = pd.DataFrame(rows, columns=["hour", "predicted", "lower", "upper"]).set_index("hour")
-    stored.index = pd.DatetimeIndex(stored.index, tz="UTC")
-    result = score(stored, load_hourly(conn, issued_at, issued_at + horizon))
-    if result:
-        conn.execute(
-            """INSERT INTO gold.forecast_score VALUES (%s, %s, %s, %s, %s, %s)
-               ON CONFLICT (issued_at) DO NOTHING""",
-            (issued_at, as_of, *result.values()),
-        )
-    return result
+    frame = pd.DataFrame(rows, columns=COLUMNS).set_index("hour")
+    frame.index = pd.DatetimeIndex(frame.index).tz_convert("UTC")
+    return frame
 
 
-def check_drift(conn, window: pd.Series, as_of: datetime) -> bool | None:
-    """Kolmogorov-Smirnov test: the last 21 days against the 21 days before them."""
-    previous = load_hourly(conn, as_of - 2 * HISTORY, as_of - HISTORY)
-    if previous.empty:
-        return None
-    test = ks_2samp(window.dropna(), previous)
-    drift = bool(test.pvalue < 0.05)
-    conn.execute(
-        "INSERT INTO gold.drift_check VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
-        (as_of, float(test.statistic), float(test.pvalue), drift),
-    )
-    return drift
+def latest_run(conn) -> datetime | None:
+    """Issue time of the most recent run."""
+    return conn.execute("SELECT max(issued_at) FROM gold.forecast").fetchone()[0]
+
+
+def forecast_between(conn, start: datetime, end: datetime) -> list[dict]:
+    """For each hour in [start, end), the value from the most recent run that covers it."""
+    rows = conn.execute(
+        """SELECT DISTINCT ON (hour) hour, predicted_kwh, lower_kwh, upper_kwh FROM gold.forecast
+           WHERE hour >= %s AND hour < %s ORDER BY hour, issued_at DESC""",
+        (start, end),
+    ).fetchall()
+    return [dict(zip(COLUMNS, row, strict=True)) for row in rows]

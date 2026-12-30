@@ -8,7 +8,8 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-TIMEZONE = "Europe/Paris"
+from . import HOUSEHOLD_TIME
+
 START_INDEX_KWH = 1000.0
 READINGS_PER_HOUR = 4
 # Hours before the end of the series at which the meter falls silent, and for how long.
@@ -19,7 +20,7 @@ def hourly_consumption(end: pd.Timestamp, days: int, seed: int) -> pd.Series:
     """Hourly kWh up to `end` (excluded): base load, daily and weekly habits, autocorrelated noise."""
     rng = np.random.default_rng(seed)
     hours = pd.date_range(end=end - timedelta(hours=1), periods=24 * days, freq="h")
-    local = hours.tz_convert(TIMEZONE)
+    local = hours.tz_convert(HOUSEHOLD_TIME)
     clock, weekend = local.hour.to_numpy(), local.day_of_week.to_numpy() >= 5
 
     morning = 0.5 * np.exp(-(((clock - np.where(weekend, 10, 7.5)) / 1.3) ** 2))
@@ -36,7 +37,7 @@ def hourly_consumption(end: pd.Timestamp, days: int, seed: int) -> pd.Series:
 
 def tariff_tiers(hours: pd.DatetimeIndex, seed: int) -> np.ndarray:
     """Tempo tier (1 to 6) of each hour: one colour per day from 06:00, off-peak from 22:00 to 06:00."""
-    local = hours.tz_convert(TIMEZONE)
+    local = hours.tz_convert(HOUSEHOLD_TIME)
     tempo_day = (local.tz_localize(None) - timedelta(hours=6)).normalize()
     days = tempo_day.unique()
     colors = np.random.default_rng(seed + 1).choice([0, 1, 2], size=len(days), p=[0.75, 0.17, 0.08])

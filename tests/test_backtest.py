@@ -65,4 +65,4 @@ def test_24_days_are_enough_for_one_forecast(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(model, "CANDIDATES", model.CANDIDATES[:1])
     monkeypatch.setattr("sys.argv", ["linky", "backtest", "--csv", csv_of(tmp_path, 24 * 24)])
     cli.main()
-    assert capsys.readouterr().out.startswith("1 forecasts issued")
+    assert capsys.readouterr().out.startswith("1 forecast issued")

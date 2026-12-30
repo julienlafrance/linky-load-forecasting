@@ -7,8 +7,9 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
+from linky_forecast import HOUSEHOLD_TIME
+
 API_URL = os.environ.get("API_URL", "http://localhost:8000")
-HOUSEHOLD_TIME = "Europe/Paris"
 BLUE = "#257de0"
 
 
@@ -29,7 +30,7 @@ def to_frame(run: dict) -> pd.DataFrame:
 
 
 def chart(frame: pd.DataFrame) -> go.Figure:
-    """Median forecast with its 80 % interval."""
+    """Median forecast with its 80% interval."""
     figure = go.Figure()
     hidden = {"mode": "lines", "line": {"width": 0}, "hoverinfo": "skip"}
     figure.add_scatter(x=frame.index, y=frame["upper"], showlegend=False, **hidden)
@@ -38,7 +39,7 @@ def chart(frame: pd.DataFrame) -> go.Figure:
         y=frame["lower"],
         fill="tonexty",
         fillcolor="rgba(37, 125, 224, 0.18)",
-        name="80 % interval",
+        name="80% interval",
         **hidden,
     )
     figure.add_scatter(

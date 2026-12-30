@@ -1,4 +1,4 @@
-"""Model registry: each training run is an MLflow run, each trained model a registered version."""
+"""Trained models: each training run is an MLflow run that stores its model as JSON."""
 
 import json
 

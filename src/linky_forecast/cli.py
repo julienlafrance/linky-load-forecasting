@@ -44,7 +44,8 @@ def _backtest(args) -> None:
     first, last = backtest.default_range(load)
     first, last = args.first or first, args.last or last
     errors, runs = backtest.run(load, first, last)
-    print(f"{runs} forecasts issued from {first:%Y-%m-%d %H:%M} to {last:%Y-%m-%d %H:%M} UTC")
+    count = f"{runs} forecast{'s' if runs > 1 else ''}"
+    print(f"{count} issued from {first:%Y-%m-%d %H:%M} to {last:%Y-%m-%d %H:%M} UTC")
     print(errors.astype({"pairs": int}).round(3).to_string(na_rep="-"))
 
 

@@ -7,10 +7,10 @@ Created by [`sql/01_schema.sql`](../sql/01_schema.sql).
 | Table | One row per | Written by |
 |---|---|---|
 | `raw.linky` | meter message | `raw.record_reading` |
-| `silver.meter_index` | hour and tariff: the last index received | `raw.record_reading` |
+| `silver.meter_index` | hour and tariff: the last index measured | `raw.record_reading` |
 | `silver.tariff` | tariff: day colour and off-peak (HC) or peak (HP) | schema |
 | `gold.hourly_consumption` | hour and tariff: kWh, and whether the value is reliable | `gold.refresh_hourly_consumption` |
-| `gold.forecast` | run and hour: median, 80 % interval, model | `linky forecast` |
+| `gold.forecast` | run and hour: median, 80% interval, model | `linky forecast` |
 | `gold.forecast_score` | run whose 72 hours have elapsed | `linky forecast` |
 | `gold.drift_check` | drift test | `linky forecast` |
 
@@ -29,9 +29,9 @@ The flows expect these keys in the Kestra key-value store: `PG_JDBC`, `PG_HOST`,
 
 ## Model
 
-`linky train` takes the last 21 days, caps values above Q3 + 3 IQR and works on log(kWh + 0.1). It fits five SARIMA orders with a daily season on the first 70 % of the window, keeps the lowest AIC and refits that order on the whole window. MLflow stores the order, the parameters and the AIC of each candidate.
+`linky train` takes the last 21 days, caps values above Q3 + 3 IQR and works on log(kWh + 0.1). It fits five SARIMA orders with a daily season on the first 70% of the window, keeps the lowest AIC and refits that order on the whole window. Each training is an MLflow run that stores the order, the parameters and the AIC of each candidate whose fit is stable.
 
-`linky forecast` applies the latest stored parameters to the last 21 days without refitting. The central value is a median: the sum of 72 medians is not the median of the total.
+`linky forecast` applies the last model trained by its reference time to the last 21 days without refitting. The central value is a median: the sum of 72 medians is not the median of the total.
 
 ## API
 

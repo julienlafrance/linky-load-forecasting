@@ -1,4 +1,3 @@
-# Common targets: install, demo, test, lint, clean.
 .DEFAULT_GOAL := help
 
 .PHONY: help install demo figure test lint clean

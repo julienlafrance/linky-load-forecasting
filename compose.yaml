@@ -43,7 +43,7 @@ services:
   webapp:
     <<: *app
     command: >
-      streamlit run .venv/lib/python3.11/site-packages/linky_forecast/webapp.py
+      streamlit run src/linky_forecast/webapp.py
       --server.port=8501 --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false
     ports: ["127.0.0.1:${WEBAPP_PORT:-8501}:8501"]
     depends_on:

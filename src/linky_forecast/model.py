@@ -67,7 +67,7 @@ def _is_stable(fit) -> bool:
 
 
 def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
-    """Pick the candidate with the lowest AIC on the first 70 % of the window, then refit it on all of it.
+    """Pick the candidate with the lowest AIC on the first 70% of the window, then refit it on all of it.
 
     The optimiser sometimes ends on an explosive solution, with a meaningless AIC that beats all the
     others and forecasts that overflow. Such fits are discarded, before and after the refit.
@@ -88,7 +88,7 @@ def train(window: pd.Series) -> tuple[FittedModel, dict[str, float]]:
 def forecast(window: pd.Series, model: FittedModel, hours: int = HORIZON_HOURS) -> pd.DataFrame:
     """Forecast the hours that follow the window, without refitting.
 
-    `predicted` is the median of the forecast distribution, `lower` and `upper` bound 80 % of it.
+    `predicted` is the median of the forecast distribution, `lower` and `upper` bound 80% of it.
     """
     window = np.log(window + LOG_OFFSET_KWH)
     state = _sarimax(window, model.order, model.seasonal_order).filter(np.array(model.params))

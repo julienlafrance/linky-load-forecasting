@@ -1,6 +1,6 @@
 """The scheduled jobs: training (weekly) and forecasting (every six hours).
 
-Both take the reference time as an argument, so that a past run can be replayed.
+Both take a reference time, and only use the hours and the models that precede it.
 """
 
 import pandas as pd
@@ -11,7 +11,7 @@ from .series import HISTORY, load_hourly, model_window
 
 
 def run_training(conn, as_of: pd.Timestamp) -> FittedModel:
-    """Train on the 21 days before `as_of` and register the model."""
+    """Train on the 21 days before `as_of` and store the model."""
     window = model_window(load_hourly(conn, as_of - HISTORY, as_of), as_of)
     model, aic = train(window)
     registry.save(model, aic, as_of)

@@ -11,7 +11,7 @@ from .store import read_forecast
 
 
 def score(forecast: pd.DataFrame, observed: pd.Series) -> dict[str, float] | None:
-    """Errors in kWh and share of hours inside the 80 % interval, over the observed hours."""
+    """Errors in kWh and share of hours inside the 80% interval, over the observed hours."""
     joined = forecast.join(observed.rename("observed"), how="inner").dropna()
     if joined.empty:
         return None

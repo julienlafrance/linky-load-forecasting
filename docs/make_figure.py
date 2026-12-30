@@ -7,9 +7,10 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from linky_forecast import HOUSEHOLD_TIME
 from linky_forecast.model import HORIZON_HOURS, forecast, train
 from linky_forecast.series import model_window
-from linky_forecast.synthetic import TIMEZONE, hourly_consumption
+from linky_forecast.synthetic import hourly_consumption
 
 AS_OF = pd.Timestamp("2026-06-10 04:00", tz="UTC")
 INK, MUTED, BLUE = "#191919", "#666666", "#257de0"
@@ -21,10 +22,10 @@ def main() -> None:
     model, _ = train(window)
     prediction = forecast(window, model)
     observed = load[load.index >= AS_OF - timedelta(days=2)]
-    observed.index, prediction.index = (s.index.tz_convert(TIMEZONE) for s in (observed, prediction))
+    observed.index, prediction.index = (s.index.tz_convert(HOUSEHOLD_TIME) for s in (observed, prediction))
 
     figure, axis = plt.subplots(figsize=(10, 3.8), dpi=150)
-    band = {"color": BLUE, "alpha": 0.18, "linewidth": 0, "label": "80 % interval"}
+    band = {"color": BLUE, "alpha": 0.18, "linewidth": 0, "label": "80% interval"}
     axis.fill_between(prediction.index, prediction["lower"], prediction["upper"], **band)
     axis.plot(observed.index, observed, color=INK, linewidth=1.2, label="consumption")
     axis.plot(prediction.index, prediction["predicted"], color=BLUE, linewidth=2, label="forecast (median)")
@@ -35,8 +36,8 @@ def main() -> None:
     axis.set_ylim(0, top)
     axis.set_xlim(observed.index[0], observed.index[-1])
     axis.set_ylabel("kWh per hour", color=MUTED)
-    axis.xaxis.set_major_locator(mdates.DayLocator(tz=TIMEZONE))
-    axis.xaxis.set_major_formatter(mdates.DateFormatter("%a %d %b", tz=TIMEZONE))
+    axis.xaxis.set_major_locator(mdates.DayLocator(tz=HOUSEHOLD_TIME))
+    axis.xaxis.set_major_formatter(mdates.DateFormatter("%a %d %b", tz=HOUSEHOLD_TIME))
     axis.grid(axis="y", color="#e6e6e6", linewidth=0.8)
     axis.set_axisbelow(True)
     axis.spines[["top", "right", "left"]].set_visible(False)

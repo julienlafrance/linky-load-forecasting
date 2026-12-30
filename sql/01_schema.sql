@@ -34,6 +34,8 @@ CREATE TABLE gold.hourly_consumption (
     tier            INT NOT NULL REFERENCES silver.tariff,
     consumption_kwh DOUBLE PRECISION NOT NULL,
     index_kwh       DOUBLE PRECISION NOT NULL,
+    -- False when consumption_kwh may cover more than this hour: see gold.refresh_hourly_consumption.
+    reliable        BOOLEAN NOT NULL,
     PRIMARY KEY (hour, tier)
 );
 

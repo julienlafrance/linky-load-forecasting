@@ -6,7 +6,7 @@ import pandas as pd
 import psycopg
 
 from . import backtest, demo, pipeline
-from .series import load_hourly, trusted_hours
+from .series import load_hourly
 
 
 def _utc_hour(text: str) -> pd.Timestamp:
@@ -37,7 +37,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _backtest(args) -> None:
     if args.csv:
-        load = trusted_hours(backtest.read_csv(args.csv))
+        load = backtest.read_csv(args.csv)
     else:
         with psycopg.connect() as conn:
             load = load_hourly(conn, pd.Timestamp("2000-01-01", tz="UTC"), _utc_hour("now"))

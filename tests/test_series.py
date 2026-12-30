@@ -2,18 +2,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from linky_forecast.series import model_window, trusted_hours
+from linky_forecast.series import model_window
 
 
 def hourly(start, values):
     return pd.Series(values, index=pd.date_range(start, periods=len(values), freq="h", tz="UTC"), dtype=float)
-
-
-def test_the_hour_after_a_gap_is_dropped():
-    load = pd.concat([hourly("2026-05-04 00:00", [9, 1, 2]), hourly("2026-05-04 08:00", [50, 3])])
-    kept = trusted_hours(load)
-    assert list(kept) == [1, 2, 3]
-    assert [hour.hour for hour in kept.index] == [1, 2, 9]
 
 
 def test_missing_hours_stay_missing_up_to_the_issue_time():

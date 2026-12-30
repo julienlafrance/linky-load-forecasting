@@ -35,10 +35,16 @@ def test_each_tariff_has_its_own_index(conn):
     assert consumption(conn) == pytest.approx({(4, 1): 0, (4, 2): 0, (5, 1): 0.4, (6, 2): 0.9})
 
 
-def test_first_hour_after_an_outage_carries_the_energy_of_the_outage(conn):
-    send(conn, ("08:59", 2, 100.0), ("13:59", 2, 104.5))
-    refresh(conn, "14:00")
-    assert consumption(conn) == pytest.approx({(8, 2): 0.0, (13, 2): 4.5})
+def test_after_an_outage_the_first_index_of_each_tariff_is_unreliable(conn):
+    """Silence from 04:00 to 06:59, across the change of tariff at 06:00."""
+    send(conn, ("01:59", 2, 900.0), ("02:59", 1, 50.0), ("03:59", 1, 50.5))
+    send(conn, ("07:59", 2, 903.0), ("08:59", 2, 903.4), ("09:59", 1, 52.0), ("10:59", 1, 52.1))
+    refresh(conn, "11:00")
+    assert consumption(conn) == pytest.approx(
+        {(1, 2): 0, (2, 1): 0, (3, 1): 0.5, (7, 2): 3.0, (8, 2): 0.4, (9, 1): 1.5, (10, 1): 0.1}
+    )
+    rows = conn.execute("SELECT hour FROM gold.hourly_consumption WHERE reliable ORDER BY hour").fetchall()
+    assert [hour.hour for (hour,) in rows] == [3, 8, 10]
 
 
 def test_an_index_that_goes_backwards_counts_as_zero(conn):

@@ -10,24 +10,14 @@ OUTLIER_IQR_FACTOR = 3.0
 
 
 def load_hourly(conn, since: datetime, until: datetime) -> pd.Series:
-    """Consumption summed over the six tariffs, for the trusted hours in [since, until)."""
+    """Consumption summed over the six tariffs, for the reliable hours in [since, until)."""
     rows = conn.execute(
         """SELECT hour, sum(consumption_kwh) FROM gold.hourly_consumption
-           WHERE hour >= %s AND hour < %s GROUP BY hour ORDER BY hour""",
-        (since - HOUR, until),
+           WHERE hour >= %s AND hour < %s GROUP BY hour HAVING bool_and(reliable) ORDER BY hour""",
+        (since, until),
     ).fetchall()
     index = pd.DatetimeIndex([row[0] for row in rows], tz="UTC")
-    load = pd.Series([row[1] for row in rows], index=index, name="consumption_kwh", dtype=float)
-    return trusted_hours(load).loc[lambda s: s.index >= since]
-
-
-def trusted_hours(load: pd.Series) -> pd.Series:
-    """Drop the hours that follow a gap.
-
-    Consumption is a difference of indexes, so the first hour after an outage carries the energy
-    of the whole outage.
-    """
-    return load[load.index.to_series().diff() == HOUR]
+    return pd.Series([row[1] for row in rows], index=index, name="consumption_kwh", dtype=float)
 
 
 def model_window(load: pd.Series, as_of: pd.Timestamp) -> pd.Series:

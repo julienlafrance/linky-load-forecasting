@@ -18,17 +18,11 @@ def test_the_sql_recovers_the_consumption_behind_the_readings(conn):
     synthetic.seed_database(conn, END, DAYS, seed=1)
     conn.execute("CALL gold.refresh_hourly_consumption(%s)", (END,))
     load = load_hourly(conn, truth.index[0], END)
-    # Lost: the two outages, the hour after each, and the first hours, whose tariff has no earlier index.
-    silent = sum(length + 1 for _, length in synthetic.OUTAGES)
-    assert len(load) == DAYS * 24 - silent - 1
-    first_of_tier = _first_hours(conn)
-    checked = load[~load.index.isin(first_of_tier)]
-    np.testing.assert_allclose(checked, truth.loc[checked.index], atol=0.0011)
+    np.testing.assert_allclose(load, truth.loc[load.index], atol=0.0011)
 
-
-def _first_hours(conn):
-    rows = conn.execute("SELECT min(hour) FROM silver.meter_index GROUP BY tier").fetchall()
-    return pd.DatetimeIndex([row[0] for row in rows]).tz_convert("UTC")
+    # Not usable: the silent hours, and the first index of each tariff overall and after each outage.
+    silent = sum(length for _, length in synthetic.OUTAGES)
+    assert 0 < len(truth) - silent - len(load) <= 6 * (1 + len(synthetic.OUTAGES))
 
 
 def test_seeding_refuses_a_database_in_use(conn):
@@ -46,7 +40,7 @@ def test_an_elapsed_forecast_is_scored_over_72_hours_even_when_later_runs_overla
     """Consumption is 1 kWh every hour, then 2 kWh over the last 18 hours."""
     for i in range(80):
         conn.execute(
-            "INSERT INTO gold.hourly_consumption VALUES (%s, 1, %s, 0)",
+            "INSERT INTO gold.hourly_consumption VALUES (%s, 1, %s, 0, TRUE)",
             (END - timedelta(hours=2) + timedelta(hours=i), 1.0 if i < 56 else 2.0),
         )
     for run in range(3):
@@ -72,7 +66,7 @@ def test_drift_is_flagged_when_consumption_doubles(conn):
         conn.execute("TRUNCATE gold.hourly_consumption, gold.drift_check")
         with conn.cursor() as cursor:
             cursor.executemany(
-                "INSERT INTO gold.hourly_consumption VALUES (%s, 1, %s, 0)",
+                "INSERT INTO gold.hourly_consumption VALUES (%s, 1, %s, 0, TRUE)",
                 list(zip(load.index, (load * np.where(recent, factor, 1)).tolist(), strict=True)),
             )
         assert monitoring.check_drift(conn, END) is expected

@@ -18,7 +18,10 @@ WEEK = timedelta(days=7)
 
 
 def read_csv(path: str) -> pd.Series:
-    """Hourly consumption from a file with the columns `hour` (with time zone) and `consumption_kwh`."""
+    """Hourly consumption from a file with the columns `hour` (with time zone) and `consumption_kwh`.
+
+    Hours that were not measured must be absent, as must those that carry the energy of an outage.
+    """
     table = pd.read_csv(path)
     index = pd.DatetimeIndex(pd.to_datetime(table["hour"], utc=True))
     return pd.Series(table["consumption_kwh"].to_numpy(float), index=index).sort_index()
